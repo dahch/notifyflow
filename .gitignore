@@ -1,0 +1,40 @@
+# ─── Agent / IDE configs ───
+.continue/
+.agents/
+.claude/
+.augment/
+.cursor/
+.copilot/
+.vscode/
+.idea/
+*.iml
+
+# ─── Project-specific excludes ───
+skills-lock.json
+spec.md
+TEST_PLAN.md
+PLAN_PHASE_1.md
+
+# ─── Java ───
+target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+
+# ─── Node ───
+notifyflow-dashboard/node_modules/
+notifyflow-dashboard/dist/
+notifyflow-dashboard/.pnpm-store/
+
+# ─── Docker volumes ───
+infra/data/
+
+# ─── Logs ───
+*.log
+/tmp/
+hs_err_pid*
+
+# ─── OS ───
+.DS_Store
+Thumbs.db
