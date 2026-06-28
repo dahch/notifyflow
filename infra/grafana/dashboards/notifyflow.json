@@ -1,0 +1,121 @@
+{
+  "dashboard": {
+    "uid": "notifyflow",
+    "title": "NotifyFlow — Event-Driven Notification Engine",
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "Events Received (1h rate)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(notifyflow_events_received_total[1h])",
+            "legendFormat": "{{eventType}}"
+          }
+        ]
+      },
+      {
+        "title": "Notifications Dispatched (by channel & status)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(notifyflow_notifications_dispatched_total[5m])",
+            "legendFormat": "{{channelType}}-{{status}}"
+          }
+        ]
+      },
+      {
+        "title": "DLQ Rate (%)",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "rate(notifyflow_notifications_dlq_total[5m]) / rate(notifyflow_notifications_dispatched_total[5m]) * 100",
+            "legendFormat": "DLQ %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "red", "value": 1 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "title": "Dispatch Duration p95 (seconds)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(notifyflow_dispatch_duration_seconds_bucket[5m]))",
+            "legendFormat": "{{channelType}}"
+          }
+        ]
+      },
+      {
+        "title": "Routing Evaluation Duration p95 (seconds)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(notifyflow_routing_evaluation_duration_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          }
+        ]
+      },
+      {
+        "title": "Duplicate Events (1h rate)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(notifyflow_notifications_duplicate_total[1h])",
+            "legendFormat": "{{tenant}}"
+          }
+        ]
+      },
+      {
+        "title": "Active Rules (per tenant)",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "notifyflow_rules_active_count"
+          }
+        ]
+      },
+      {
+        "title": "Scheduled Pending",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "notifyflow_notifications_scheduled_pending"
+          }
+        ]
+      },
+      {
+        "title": "Kafka Consumer Lag",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "notifyflow_kafka_consumer_lag",
+            "legendFormat": "{{topic}}-{{consumerGroup}}"
+          }
+        ]
+      }
+    ]
+  },
+  "alertRules": [
+    {
+      "alert": "DLQRateHigh",
+      "expr": "rate(notifyflow_notifications_dlq_total[5m]) / rate(notifyflow_notifications_dispatched_total[5m]) > 0.01",
+      "for": "5m",
+      "labels": { "severity": "critical" },
+      "annotations": {
+        "summary": "DLQ rate exceeded 1%",
+        "description": "DLQ rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+      }
+    }
+  ]
+}
