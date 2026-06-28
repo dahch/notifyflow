@@ -1,0 +1,65 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: notifyflow-processor
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/notifyflow
+    username: notifyflow
+    password: notifyflow_dev
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+        format_sql: true
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: notifyflow-processor
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.type.mapping: domainEventEnvelope:com.notifyflow.common.domain.DomainEventEnvelope
+        spring.json.trusted.packages: com.notifyflow.common
+        spring.json.add.type.headers: true
+      auto-offset-reset: earliest
+    listener:
+      concurrency: 3
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  mail:
+    host: ${NOTIFYFLOW_SMTP_HOST:localhost}
+    port: ${NOTIFYFLOW_SMTP_PORT:1025}
+    protocol: smtp
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
