@@ -81,12 +81,14 @@ NotifyFlow is a **central nervous system for notifications**. Any system that ca
 ```
 
 **Bounded contexts:**
+
 - **Event Ingestion** — accepts, validates, normalizes, enriches, and publishes domain events
 - **Notification Routing** — evaluates rules with recursive condition trees, renders templates
 - **Channel Dispatch** — pluggable dispatchers, retry with backoff, DLQ
 - **Tenant Management** — multi-tenant isolation, API keys, channel config encryption
 
 Four modules in a Maven monorepo with a React dashboard:
+
 - `notifyflow-common` — shared domain types, DTOs, security, condition tree model
 - `notifyflow-api` — REST gateway, inbound webhook adapters, management CRUD
 - `notifyflow-processor` — Kafka consumer, routing engine, all channel dispatchers
@@ -188,6 +190,7 @@ Auth: X-Api-Key
 Publish a domain event. Validated, enriched with traceId/tenantId/receivedAt, published to Kafka.
 
 **Request:**
+
 ```json
 {
   "eventType": "payment.failed",
@@ -196,13 +199,14 @@ Publish a domain event. Validated, enriched with traceId/tenantId/receivedAt, pu
   "payload": {
     "orderId": "ord_xyz",
     "userId": "usr_001",
-    "amount": 1500.00,
+    "amount": 1500.0,
     "currency": "EUR"
   }
 }
 ```
 
 **Response `202 Accepted`:**
+
 ```json
 {
   "eventId": "evt_abc123",
@@ -231,21 +235,22 @@ Receives third-party webhooks. The `{platform}` segment selects the adapter from
 
 **Platforms and their signature headers:**
 
-| Platform | Signature Header | Verification |
-|---|---|---|
-| `stripe` | `Stripe-Signature: t=...,v1=...` | HMAC-SHA256 with `whsec_*` |
-| `github` | `X-Hub-Signature-256: sha256=...` | HMAC-SHA256 |
+| Platform | Signature Header                  | Verification               |
+| -------- | --------------------------------- | -------------------------- |
+| `stripe` | `Stripe-Signature: t=...,v1=...`  | HMAC-SHA256 with `whsec_*` |
+| `github` | `X-Hub-Signature-256: sha256=...` | HMAC-SHA256                |
 
 **Event type normalization (from raw to canonical):**
 
-| Platform | Raw event type | Normalized `eventType` |
-|---|---|---|
-| Stripe | `payment_intent.payment_failed` | `payment.failed` |
-| Stripe | `customer.subscription.deleted` | `subscription.cancelled` |
-| GitHub | `push` (ref: `refs/heads/main`) | `github.push` |
-| GitHub | `pull_request` (action: `opened`) | `github.pr.opened` |
+| Platform | Raw event type                    | Normalized `eventType`   |
+| -------- | --------------------------------- | ------------------------ |
+| Stripe   | `payment_intent.payment_failed`   | `payment.failed`         |
+| Stripe   | `customer.subscription.deleted`   | `subscription.cancelled` |
+| GitHub   | `push` (ref: `refs/heads/main`)   | `github.push`            |
+| GitHub   | `pull_request` (action: `opened`) | `github.pr.opened`       |
 
 **Stripe webhook example:**
+
 ```bash
 TIMESTAMP=$(date +%s)
 PAYLOAD='{"id":"evt_stripe_test","type":"payment_intent.payment_failed",...}'
@@ -272,6 +277,7 @@ DELETE /api/v1/rules/{id}         — Delete rule
 ```
 
 **POST /api/v1/rules — request:**
+
 ```json
 {
   "name": "Notify failed payment",
@@ -281,14 +287,13 @@ DELETE /api/v1/rules/{id}         — Delete rule
   "priority": 10,
   "conditions": {
     "operator": "AND",
-    "conditions": [
-      { "field": "amount", "op": "GT", "value": 1000 }
-    ]
+    "conditions": [{ "field": "amount", "op": "GT", "value": 1000 }]
   }
 }
 ```
 
 **Response `200`:**
+
 ```json
 {
   "id": "abcdef12-...",
@@ -300,11 +305,13 @@ DELETE /api/v1/rules/{id}         — Delete rule
 Fields: `name` (string), `eventType` (string), `priority` (int, higher = evaluated first), `channelIds` (UUID[]), `template` (string with `{{payload.field}}` interpolation), `conditions` (JSONB — `null` means "always matches").
 
 **PATCH /api/v1/rules/{id}/toggle:**
+
 ```json
 { "id": "abc...", "toggled": true }
 ```
 
 **DELETE /api/v1/rules/{id}:**
+
 ```json
 { "id": "abc...", "deleted": true }
 ```
@@ -319,6 +326,7 @@ POST    /api/v1/channels/{id}/test — Send test message
 ```
 
 **POST /api/v1/channels — request (SMTP):**
+
 ```json
 {
   "name": "Transactional SMTP",
@@ -344,6 +352,7 @@ POST    /api/v1/channels/{id}/test — Send test message
 | `mailgun` | `apiKey`, `domain` | EU data residency |
 
 **POST /api/v1/channels/{id}/test:**
+
 ```json
 { "success": true, "message": "Channel test successful (no-op)" }
 ```
@@ -360,6 +369,7 @@ POST    /api/v1/inbound-sources/{id}/rotate-secret — Rotate signing secret
 ```
 
 **POST /api/v1/inbound-sources — request (GitHub):**
+
 ```json
 {
   "name": "GitHub Org",
@@ -369,6 +379,7 @@ POST    /api/v1/inbound-sources/{id}/rotate-secret — Rotate signing secret
 ```
 
 **POST /api/v1/inbound-sources/{id}/rotate-secret — response:**
+
 ```json
 { "newSecret": "whsec_a1b2c3d4e5f6g7h8i9j0k1l2" }
 ```
@@ -390,6 +401,7 @@ POST /api/v1/notifications/{id}/replay    — Replay FAILED/DLQ notification
 | `sourcePlatform` | string | Filter: `stripe`, `github`, or null for direct API |
 
 **Response `200`:**
+
 ```json
 {
   "data": [
@@ -404,7 +416,7 @@ POST /api/v1/notifications/{id}/replay    — Replay FAILED/DLQ notification
       "errorMessage": null,
       "dispatchedAt": "2026-06-28T12:00:05Z",
       "createdAt": "2026-06-28T12:00:03Z",
-      "payload": { "orderId": "ord-xyz", "amount": 1500.00, "currency": "EUR" }
+      "payload": { "orderId": "ord-xyz", "amount": 1500.0, "currency": "EUR" }
     }
   ],
   "total": 42,
@@ -414,6 +426,7 @@ POST /api/v1/notifications/{id}/replay    — Replay FAILED/DLQ notification
 ```
 
 **POST /api/v1/notifications/{id}/replay:**
+
 ```json
 { "id": "notif-001", "status": "REPLAYED" }
 ```
@@ -430,6 +443,7 @@ Auth: X-Api-Key
 Dashboard metrics computed via `JdbcTemplate` queries against `notification_log` and `notification_rules`.
 
 **Response `200`:**
+
 ```json
 {
   "eventsToday": 5,
@@ -442,15 +456,9 @@ Dashboard metrics computed via `JdbcTemplate` queries against `notification_log`
     { "time": "12:00", "count": 5 },
     { "time": "18:00", "count": 0 }
   ],
-  "topEventTypes": [
-    { "eventType": "payment.failed", "count": 5 }
-  ],
-  "bySource": [
-    { "source": "direct", "count": 5 }
-  ],
-  "byChannel": [
-    { "channelType": "EMAIL", "sent": 5, "failed": 0 }
-  ]
+  "topEventTypes": [{ "eventType": "payment.failed", "count": 5 }],
+  "bySource": [{ "source": "direct", "count": 5 }],
+  "byChannel": [{ "channelType": "EMAIL", "sent": 5, "failed": 0 }]
 }
 ```
 
@@ -462,6 +470,7 @@ GET /actuator/prometheus       — Prometheus scrape endpoint
 ```
 
 **`/actuator/health` — API (8080):**
+
 ```json
 {
   "status": "UP",
@@ -473,13 +482,17 @@ GET /actuator/prometheus       — Prometheus scrape endpoint
 ```
 
 **`/actuator/health` — Processor (8081):**
+
 ```json
 {
   "status": "UP",
   "components": {
     "db": { "status": "UP" },
     "redis": { "status": "UP", "details": { "ping": "PONG" } },
-    "kafka": { "status": "UP", "details": { "bootstrapServers": "localhost:9092" } }
+    "kafka": {
+      "status": "UP",
+      "details": { "bootstrapServers": "localhost:9092" }
+    }
   }
 }
 ```
@@ -487,6 +500,7 @@ GET /actuator/prometheus       — Prometheus scrape endpoint
 > `HealthIndicators.java` registers custom indicators: `kafkaHealthIndicator` (validates cluster connectivity via `AdminClient.describeCluster`) and `redisHealthIndicator` (validates via `ConnectionFactory.ping`).
 
 **`/actuator/prometheus` — Sample output:**
+
 ```
 # HELP notifyflow_events_received_total Total domain events received
 # TYPE notifyflow_events_received_total counter
@@ -533,11 +547,13 @@ Conditions are stored as JSONB in `notification_rules.conditions` and evaluated 
 A condition tree is a recursive `ConditionNode` (record) with two modes:
 
 **Leaf node** — evaluates a single predicate against a payload field:
+
 ```json
 { "field": "amount", "op": "GT", "value": 1000 }
 ```
 
 **Composite node** — combines children with a logical operator:
+
 ```json
 {
   "operator": "AND",
@@ -549,38 +565,37 @@ A condition tree is a recursive `ConditionNode` (record) with two modes:
 ```
 
 **Negation uses a NOT wrapper:**
+
 ```json
 {
   "operator": "NOT",
-  "conditions": [
-    { "field": "status", "op": "EQ", "value": "refunded" }
-  ]
+  "conditions": [{ "field": "status", "op": "EQ", "value": "refunded" }]
 }
 ```
 
 ### 11 Leaf Operators
 
-| Operator | Description | Example |
-|---|---|---|
-| `EQ` | Equals (numeric-aware: `BigDecimal` comparison) | `amount EQ 1500` |
-| `NEQ` | Not equals | `currency NEQ "USD"` |
-| `GT` | Greater than (numeric) | `amount GT 1000` |
-| `GTE` | Greater than or equal (numeric) | `amount GTE 500` |
-| `LT` | Less than (numeric) | `attempts LT 3` |
-| `LTE` | Less than or equal (numeric) | `priority LTE 5` |
-| `IN` | Value present in list | `currency IN ["EUR","GBP"]` |
-| `NOT_IN` | Value absent from list | `currency NOT_IN ["USD"]` |
-| `CONTAINS` | String contains (toString) | `ref CONTAINS "main"` |
-| `IS_NULL` | Field missing or null | `error IS_NULL` |
-| `IS_NOT_NULL` | Field present and non-null | `error IS_NOT_NULL` |
+| Operator      | Description                                     | Example                     |
+| ------------- | ----------------------------------------------- | --------------------------- |
+| `EQ`          | Equals (numeric-aware: `BigDecimal` comparison) | `amount EQ 1500`            |
+| `NEQ`         | Not equals                                      | `currency NEQ "USD"`        |
+| `GT`          | Greater than (numeric)                          | `amount GT 1000`            |
+| `GTE`         | Greater than or equal (numeric)                 | `amount GTE 500`            |
+| `LT`          | Less than (numeric)                             | `attempts LT 3`             |
+| `LTE`         | Less than or equal (numeric)                    | `priority LTE 5`            |
+| `IN`          | Value present in list                           | `currency IN ["EUR","GBP"]` |
+| `NOT_IN`      | Value absent from list                          | `currency NOT_IN ["USD"]`   |
+| `CONTAINS`    | String contains (toString)                      | `ref CONTAINS "main"`       |
+| `IS_NULL`     | Field missing or null                           | `error IS_NULL`             |
+| `IS_NOT_NULL` | Field present and non-null                      | `error IS_NOT_NULL`         |
 
 ### 3 Composite Operators
 
-| Operator | Behavior | Children required |
-|---|---|---|
-| `AND` | All children must evaluate to `true` (vacuous truth: no children → `true`) | 0+ |
-| `OR` | At least one child must evaluate to `true` (no children → `false`) | 1+ |
-| `NOT` | Inverts the single child's result | exactly 1 |
+| Operator | Behavior                                                                   | Children required |
+| -------- | -------------------------------------------------------------------------- | ----------------- |
+| `AND`    | All children must evaluate to `true` (vacuous truth: no children → `true`) | 0+                |
+| `OR`     | At least one child must evaluate to `true` (no children → `false`)         | 1+                |
+| `NOT`    | Inverts the single child's result                                          | exactly 1         |
 
 ### Field Path Resolution
 
@@ -602,9 +617,7 @@ Leaf `field` values can use dot notation: `payload.order.amount`. Paths with a `
     },
     {
       "operator": "NOT",
-      "conditions": [
-        { "field": "refunded", "op": "EQ", "value": true }
-      ]
+      "conditions": [{ "field": "refunded", "op": "EQ", "value": true }]
     }
   ]
 }
@@ -642,19 +655,20 @@ Duplicate events (same `(tenantId, eventId)`) are detected before any routing lo
 
 ### Retry
 
-| Parameter | Value |
-|---|---|
-| Max attempts | 3 |
-| Backoff | Exponential: 2s × 2.0× |
-| Max backoff | 30s |
-| Retry on | `DispatchTransientException` (SMTP timeout, 5xx, connection errors) |
-| Do NOT retry on | `DispatchPermanentException` (invalid config, 4xx, bad API key) |
+| Parameter       | Value                                                               |
+| --------------- | ------------------------------------------------------------------- |
+| Max attempts    | 3                                                                   |
+| Backoff         | Exponential: 2s × 2.0×                                              |
+| Max backoff     | 30s                                                                 |
+| Retry on        | `DispatchTransientException` (SMTP timeout, 5xx, connection errors) |
+| Do NOT retry on | `DispatchPermanentException` (invalid config, 4xx, bad API key)     |
 
 Implementation: Spring Retry `RetryTemplate` (programmatic, per-dispatch), configured in `RetryConfig.java`.
 
 ### Dead Letter Queue
 
 After 3 failed retry attempts:
+
 1. Full error context (exception class, message, attempt count, timestamp) is wrapped in a `DomainEventEnvelope`
 2. Published to Kafka `notify.dlq` topic (keyed by `tenantId`)
 3. `notification_log` updated: `status=DLQ`, `attempt=3`
@@ -662,9 +676,9 @@ After 3 failed retry attempts:
 
 ### Replay
 
-*Manual:* `POST /api/v1/notifications/{id}/replay` — re-enters the dispatch pipeline for `FAILED` or `DLQ` notifications.
+_Manual:_ `POST /api/v1/notifications/{id}/replay` — re-enters the dispatch pipeline for `FAILED` or `DLQ` notifications.
 
-*Via Dashboard:* Logs page → expand row → "Replay" button.
+_Via Dashboard:_ Logs page → expand row → "Replay" button.
 
 ### TraceId Propagation
 
@@ -739,26 +753,26 @@ All metrics exposed at `/actuator/prometheus` on both API (8080) and Processor (
 
 ### Counters
 
-| Metric | Tags | Description |
-|---|---|---|
-| `notifyflow_events_received_total` | — | Events published to Kafka by the API |
-| `notifyflow_notifications_dispatched_total` | `tenant`, `channelType`, `provider`, `status` | Notifications dispatched by channel |
-| `notifyflow_notifications_dlq_total` | `tenant` | Events published to DLQ |
-| `notifyflow_notifications_duplicate_total` | `tenant` | Duplicate events detected |
-| `notifyflow_events_inbound_adapter_total` | `tenant`, `platform`, `status` | Inbound webhook events by platform |
+| Metric                                      | Tags                                          | Description                          |
+| ------------------------------------------- | --------------------------------------------- | ------------------------------------ |
+| `notifyflow_events_received_total`          | —                                             | Events published to Kafka by the API |
+| `notifyflow_notifications_dispatched_total` | `tenant`, `channelType`, `provider`, `status` | Notifications dispatched by channel  |
+| `notifyflow_notifications_dlq_total`        | `tenant`                                      | Events published to DLQ              |
+| `notifyflow_notifications_duplicate_total`  | `tenant`                                      | Duplicate events detected            |
+| `notifyflow_events_inbound_adapter_total`   | `tenant`, `platform`, `status`                | Inbound webhook events by platform   |
 
 ### Timers (Summary)
 
-| Metric | Tags | Description |
-|---|---|---|
-| `notifyflow_dispatch_duration_seconds` | `channelType`, `provider` | Dispatch time in seconds |
-| `notifyflow_routing_evaluation_duration_seconds` | — | Rule evaluation time in seconds |
+| Metric                                           | Tags                      | Description                     |
+| ------------------------------------------------ | ------------------------- | ------------------------------- |
+| `notifyflow_dispatch_duration_seconds`           | `channelType`, `provider` | Dispatch time in seconds        |
+| `notifyflow_routing_evaluation_duration_seconds` | —                         | Rule evaluation time in seconds |
 
 ### Gauges
 
-| Metric | Tags | Description |
-|---|---|---|
-| `notifyflow_rules_active_count` | `tenant` | Active rules per tenant |
+| Metric                                       | Tags     | Description                     |
+| -------------------------------------------- | -------- | ------------------------------- |
+| `notifyflow_rules_active_count`              | `tenant` | Active rules per tenant         |
 | `notifyflow_notifications_scheduled_pending` | `tenant` | Pending scheduled notifications |
 
 ---
@@ -940,51 +954,51 @@ NotifyFlow/
 
 ### notifyflow-api (application.yml)
 
-| Variable | Default | Description |
-|---|---|---|
-| `server.port` | `8080` | API HTTP port |
-| `spring.datasource.url` | `jdbc:postgresql://localhost:5432/notifyflow` | PostgreSQL JDBC URL |
-| `spring.datasource.username` | `notifyflow` | DB user |
-| `spring.datasource.password` | `notifyflow_dev` | DB password |
-| `spring.kafka.bootstrap-servers` | `localhost:9092` | Kafka bootstrap |
-| `spring.data.redis.host` | `localhost` | Redis host |
-| `spring.data.redis.port` | `6379` | Redis port |
+| Variable                         | Default                                       | Description         |
+| -------------------------------- | --------------------------------------------- | ------------------- |
+| `server.port`                    | `8080`                                        | API HTTP port       |
+| `spring.datasource.url`          | `jdbc:postgresql://localhost:5432/notifyflow` | PostgreSQL JDBC URL |
+| `spring.datasource.username`     | `notifyflow`                                  | DB user             |
+| `spring.datasource.password`     | `notifyflow_dev`                              | DB password         |
+| `spring.kafka.bootstrap-servers` | `localhost:9092`                              | Kafka bootstrap     |
+| `spring.data.redis.host`         | `localhost`                                   | Redis host          |
+| `spring.data.redis.port`         | `6379`                                        | Redis port          |
 
 ### notifyflow-processor (application.yml)
 
-| Variable | Default | Description |
-|---|---|---|
-| `server.port` | `8081` | Processor HTTP port |
-| `spring.datasource.url` | `jdbc:postgresql://localhost:5432/notifyflow` | Same DB as API |
-| `spring.datasource.username` | `notifyflow` | |
-| `spring.datasource.password` | `notifyflow_dev` | |
-| `spring.kafka.bootstrap-servers` | `localhost:9092` | Kafka bootstrap |
-| `spring.kafka.consumer.group-id` | `notifyflow-processor` | Consumer group |
-| `spring.kafka.listener.concurrency` | `3` | Concurrent consumers |
-| `spring.data.redis.host` | `localhost` | Redis for idempotency |
-| `NOTIFYFLOW_SMTP_HOST` | `localhost` | SMTP server host |
-| `NOTIFYFLOW_SMTP_PORT` | `1025` | SMTP server port |
-| `spring.mail.protocol` | `smtp` | Mail protocol |
-| `spring.mail.properties.mail.smtp.auth` | `false` | SMTP auth (false for MailHog) |
-| `spring.mail.properties.mail.smtp.starttls.enable` | `false` | STARTTLS (false for MailHog) |
+| Variable                                           | Default                                       | Description                   |
+| -------------------------------------------------- | --------------------------------------------- | ----------------------------- |
+| `server.port`                                      | `8081`                                        | Processor HTTP port           |
+| `spring.datasource.url`                            | `jdbc:postgresql://localhost:5432/notifyflow` | Same DB as API                |
+| `spring.datasource.username`                       | `notifyflow`                                  |                               |
+| `spring.datasource.password`                       | `notifyflow_dev`                              |                               |
+| `spring.kafka.bootstrap-servers`                   | `localhost:9092`                              | Kafka bootstrap               |
+| `spring.kafka.consumer.group-id`                   | `notifyflow-processor`                        | Consumer group                |
+| `spring.kafka.listener.concurrency`                | `3`                                           | Concurrent consumers          |
+| `spring.data.redis.host`                           | `localhost`                                   | Redis for idempotency         |
+| `NOTIFYFLOW_SMTP_HOST`                             | `localhost`                                   | SMTP server host              |
+| `NOTIFYFLOW_SMTP_PORT`                             | `1025`                                        | SMTP server port              |
+| `spring.mail.protocol`                             | `smtp`                                        | Mail protocol                 |
+| `spring.mail.properties.mail.smtp.auth`            | `false`                                       | SMTP auth (false for MailHog) |
+| `spring.mail.properties.mail.smtp.starttls.enable` | `false`                                       | STARTTLS (false for MailHog)  |
 
 ### Dashboard (vite.config.ts)
 
-| Variable | Default | Description |
-|---|---|---|
-| `VITE_DEV_PORT` | `5173` | Vite dev server port |
-| Proxy `/api` → | `http://localhost:8080` | API proxy in dev |
+| Variable        | Default                 | Description          |
+| --------------- | ----------------------- | -------------------- |
+| `VITE_DEV_PORT` | `5173`                  | Vite dev server port |
+| Proxy `/api` →  | `http://localhost:8080` | API proxy in dev     |
 
 ### Docker Compose
 
-| Service | Port | Credentials |
-|---|---|---|
-| PostgreSQL 16 | `5432` | `notifyflow` / `notifyflow_dev` |
-| Redis 7 | `6379` | (none) |
-| Kafka (KRaft) | `9092` (PLAINTEXT), `9093` (controller) | (none) |
-| Kafka UI | `8082` | (none) |
-| MailHog SMTP | `1025` | (none) |
-| MailHog Web UI | `8025` | (none) |
+| Service        | Port                                    | Credentials                     |
+| -------------- | --------------------------------------- | ------------------------------- |
+| PostgreSQL 16  | `5432`                                  | `notifyflow` / `notifyflow_dev` |
+| Redis 7        | `6379`                                  | (none)                          |
+| Kafka (KRaft)  | `9092` (PLAINTEXT), `9093` (controller) | (none)                          |
+| Kafka UI       | `8082`                                  | (none)                          |
+| MailHog SMTP   | `1025`                                  | (none)                          |
+| MailHog Web UI | `8025`                                  | (none)                          |
 
 ---
 
@@ -999,20 +1013,20 @@ mvn test -pl notifyflow-processor
 
 Key test files:
 
-| Test | Covers |
-|---|---|
-| `RecursiveConditionEvaluatorTest` | All 11 operators, AND/OR/NOT nesting, edge cases |
-| `RuleEvaluatorTest` | Rule matching, template rendering, cache behavior |
-| `IdempotencyServiceTest` | Redis hit/miss, PostgreSQL fallback |
-| `ScheduleCheckerServiceTest` | Timezone, day, hour window logic |
-| `DispatcherRegistryTest` | Auto-discovery of ChannelDispatcher beans |
-| `SmtpEmailProviderTest` | SMTP dispatch |
-| `WebhookDispatcherTest` | Outbound webhook dispatch + HMAC signing |
-| `SlackDispatcherTest`, `DiscordDispatcherTest`, `TeamsDispatcherTest` | Platform-specific dispatch |
-| `DlqPublisherTest` | DLQ event construction and Kafka publish |
-| `ConfigEncryptionServiceTest` | AES-256-GCM encrypt/decrypt round-trip |
-| `StripeInboundAdapterTest` | Signature verification + event normalization |
-| `GithubInboundAdapterTest` | Signature verification + push/PR mapping |
+| Test                                                                  | Covers                                            |
+| --------------------------------------------------------------------- | ------------------------------------------------- |
+| `RecursiveConditionEvaluatorTest`                                     | All 11 operators, AND/OR/NOT nesting, edge cases  |
+| `RuleEvaluatorTest`                                                   | Rule matching, template rendering, cache behavior |
+| `IdempotencyServiceTest`                                              | Redis hit/miss, PostgreSQL fallback               |
+| `ScheduleCheckerServiceTest`                                          | Timezone, day, hour window logic                  |
+| `DispatcherRegistryTest`                                              | Auto-discovery of ChannelDispatcher beans         |
+| `SmtpEmailProviderTest`                                               | SMTP dispatch                                     |
+| `WebhookDispatcherTest`                                               | Outbound webhook dispatch + HMAC signing          |
+| `SlackDispatcherTest`, `DiscordDispatcherTest`, `TeamsDispatcherTest` | Platform-specific dispatch                        |
+| `DlqPublisherTest`                                                    | DLQ event construction and Kafka publish          |
+| `ConfigEncryptionServiceTest`                                         | AES-256-GCM encrypt/decrypt round-trip            |
+| `StripeInboundAdapterTest`                                            | Signature verification + event normalization      |
+| `GithubInboundAdapterTest`                                            | Signature verification + push/PR mapping          |
 
 ### End-to-End: Full pipeline test
 
@@ -1057,51 +1071,56 @@ The Dockerfiles use `eclipse-temurin:21-jre-alpine` and copy the fat JARs. In pr
 ## Architecture Decisions (ADRs)
 
 ### ADR-001: Apache Kafka over RabbitMQ
+
 **Rationale:** Log retention (7 days → replayable events), pull-based consumption (processor controls pace), partition-key ordering (all tenant events ordered), consumer group scaling. **Trade-off:** Higher operational complexity, mitigated by KRaft mode (no Zookeeper).
 
 ### ADR-002: Two independent Spring Boot applications
+
 **Rationale:** Independent scaling (processor instances ≠ API instances), fault isolation (API keeps accepting events if processor is down), independent deployment. Shared `notifyflow-common` module avoids DTO duplication.
 
 ### ADR-003: Registry pattern for all extension points
+
 **Rationale:** `DispatcherRegistry`, `EmailProviderRegistry`, `InboundAdapterRegistry` all follow the same pattern — Spring auto-injects all `@Component` implementations of an interface. Adding a channel, email provider, or inbound adapter = one new class implementing one interface. Zero changes to existing code. Open/Closed Principle.
 
 ### ADR-004: JSONB condition trees, in-memory evaluation
+
 **Rationale:** No DSL to maintain, configurable per tenant at runtime, recursive evaluator is simple (microseconds for typical trees), fully unit-testable. **Trade-off:** Conditions are not SQL-queryable (for filtering purposes only) — acceptable since rule matching is in-memory.
 
 ### ADR-005: Canonical DomainEvent from all inbound sources
+
 **Rationale:** All sources (direct API, Stripe, GitHub) produce the same `DomainEventEnvelope` before Kafka. Routing engine and dispatch pipeline never know the origin. `source_platform` stored in the log for observability without leaking into the routing model.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| **Language** | Java 21 (Virtual Threads) |
-| **Framework** | Spring Boot 3.3.6 |
-| **Messaging** | Apache Kafka 7.7.1 (KRaft mode) — Spring Kafka 3.3.1 |
-| **Database** | PostgreSQL 16 (JSONB, arrays, pgvector-ready) |
-| **Cache** | Redis 7 (idempotency, rate limiting) + Caffeine 3.1.8 (rule cache, 30s TTL) |
-| **Migrations** | Flyway (via Spring Boot auto-config) |
-| **Retry** | Spring Retry (programmatic `RetryTemplate`) |
-| **Metrics** | Micrometer → Prometheus |
-| **Tracing** | OpenTelemetry 1.43.0 + Logback MDC structured logging |
-| **HTTP Client** | Spring WebClient (reactive, for webhook/API dispatchers) |
-| **Validation** | Jakarta Bean Validation 3.0 |
-| **Email** | JavaMailSender (SMTP), SendGrid SDK, AWS SES SDK v2 |
-| **SMS** | Twilio SDK 10.6.6 |
-| **Rate Limiting** | Bucket4j 8.10.1 |
-| **JSON Path** | Jayway JsonPath 2.9.0 |
-| **Testing** | JUnit 5, Mockito, Testcontainers (real Kafka + PostgreSQL) |
-| **Build** | Maven 3.9+ (multi-module) |
-| **Frontend** | React 18, TypeScript 5.7, Vite 5.4 |
-| **State** | Zustand 5.0, TanStack Query 5.60 |
-| **Routing** | React Router 6.28 |
-| **Charts** | Recharts 2.15 |
-| **Styling** | Tailwind CSS 3.4, dark mode |
-| **API Client** | Axios 1.7.9 |
-| **Icons** | Lucide React 2.21 |
-| **Infrastructure** | Docker Compose (Kafka, Postgres, Redis, MailHog, Kafka UI) |
+| Layer              | Technology                                                                  |
+| ------------------ | --------------------------------------------------------------------------- |
+| **Language**       | Java 21 (Virtual Threads)                                                   |
+| **Framework**      | Spring Boot 3.3.6                                                           |
+| **Messaging**      | Apache Kafka 7.7.1 (KRaft mode) — Spring Kafka 3.3.1                        |
+| **Database**       | PostgreSQL 16 (JSONB, arrays, pgvector-ready)                               |
+| **Cache**          | Redis 7 (idempotency, rate limiting) + Caffeine 3.1.8 (rule cache, 30s TTL) |
+| **Migrations**     | Flyway (via Spring Boot auto-config)                                        |
+| **Retry**          | Spring Retry (programmatic `RetryTemplate`)                                 |
+| **Metrics**        | Micrometer → Prometheus                                                     |
+| **Tracing**        | OpenTelemetry 1.43.0 + Logback MDC structured logging                       |
+| **HTTP Client**    | Spring WebClient (reactive, for webhook/API dispatchers)                    |
+| **Validation**     | Jakarta Bean Validation 3.0                                                 |
+| **Email**          | JavaMailSender (SMTP), SendGrid SDK, AWS SES SDK v2                         |
+| **SMS**            | Twilio SDK 10.6.6                                                           |
+| **Rate Limiting**  | Bucket4j 8.10.1                                                             |
+| **JSON Path**      | Jayway JsonPath 2.9.0                                                       |
+| **Testing**        | JUnit 5, Mockito, Testcontainers (real Kafka + PostgreSQL)                  |
+| **Build**          | Maven 3.9+ (multi-module)                                                   |
+| **Frontend**       | React 18, TypeScript 5.7, Vite 5.4                                          |
+| **State**          | Zustand 5.0, TanStack Query 5.60                                            |
+| **Routing**        | React Router 6.28                                                           |
+| **Charts**         | Recharts 2.15                                                               |
+| **Styling**        | Tailwind CSS 3.4, dark mode                                                 |
+| **API Client**     | Axios 1.7.9                                                                 |
+| **Icons**          | Lucide React 2.21                                                           |
+| **Infrastructure** | Docker Compose (Kafka, Postgres, Redis, MailHog, Kafka UI)                  |
 
 ---
 
@@ -1110,5 +1129,3 @@ The Dockerfiles use `eclipse-temurin:21-jre-alpine` and copy the fat JARs. In pr
 Private — portfolio project.
 
 ---
-
-*README generated from live code analysis. For architectural rationale, see `spec.md`. For implementation plan, see `PLAN_PHASE_1.md`. For exhaustive test scenarios, see `TEST_PLAN.md`.*
