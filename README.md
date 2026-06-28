@@ -100,7 +100,7 @@ Four modules in a Maven monorepo with a React dashboard:
 
 ```bash
 # ── 1. Clone ──
-git clone <repo-url> && cd NotifyFlow
+git clone https://github.com/dahch/notifyflow.git && cd NotifyFlow
 
 # ── 2. Start infrastructure ──
 docker compose up -d
