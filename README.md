@@ -1126,6 +1126,6 @@ The Dockerfiles use `eclipse-temurin:21-jre-alpine` and copy the fat JARs. In pr
 
 ## License
 
-Private — portfolio project.
+MIT
 
 ---
